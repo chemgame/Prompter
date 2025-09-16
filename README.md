@@ -50,7 +50,7 @@ Supply a JSON file with categories and prompts:
 - **`categories.json`** — optional external data file (customizable)
 
 ## 👤 Credits
-Developed by **Saumyak Mukherjee, 2025**.
+Developed by **Saumyak Mukherjee, 2025** (with the help of ChatGPT and Claude).
 
 ---
 Have ideas for new categories or house rules? Add them to `categories.json` and play! 🎈
