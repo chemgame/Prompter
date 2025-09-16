@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROMPTER</title>
+  <!-- Fun party fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee:wght@400&family=Fredoka:wght@600;800&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --ink: #f9fbff;
+      --muted: #cbd3ff;
+      --card: rgba(255,255,255,0.08);
+      --soft: rgba(255,255,255,0.09);
+      --border: rgba(255,255,255,0.18);
+      --primary: #82ffe9;
+      --primary-2: #7dd3fc;
+      --accent: #ff79c6;
+      --good: #34d399;
+      --bad: #ff5d73;
+      --warn: #ffd166;
+      --shadow: 0 16px 36px rgba(0,0,0,0.45);
+    }
+    [data-theme="light"]{
+      --bg: #f6f8ff;
+      --ink: #0d1233;
+      --muted: #4b4f75;
+      --card: #ffffff;
+      --soft: rgba(0,0,0,0.04);
+      --border: rgba(0,0,0,0.08);
+      --primary: #2563eb;
+      --primary-2: #22d3ee;
+      --accent: #db2777;
+      --good: #10b981;
+      --bad: #ef4444;
+      --warn: #d97706;
+      --shadow: 0 12px 24px rgba(0,0,0,0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Nunito, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      font-size: 18px; /* big, readable */
+      background:
+        radial-gradient(1200px 800px at 15% -10%, rgba(124,58,237,.22), transparent 55%),
+        radial-gradient(900px 600px at 100% 0%, rgba(14,165,233,.20), transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      display: flex; align-items: flex-start; justify-content: center; overflow-x: hidden;
+      padding: 28px 22px 22px;
+    }
+
+    .container { width: 100%; max-width: 1100px; }
+
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap: 10px; margin-bottom: 10px; }
+    .title {
+      display:flex; align-items:center; gap:.6rem;
+      font-family: Bungee, Fredoka, Nunito, sans-serif;
+      font-size: clamp(2.3rem, 4vw, 3.6rem);
+      letter-spacing: .5px;
+      margin: 0;
+      text-shadow: 0 6px 20px rgba(0,0,0,.4);
+    }
+    .subtitle {
+      margin: 6px 0 14px;
+      color: var(--muted);
+      font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+    }
+
+    .toggle {
+      cursor: pointer; padding: 10px 14px;
+      border-radius: 999px; border: 1px solid var(--border);
+      background: var(--soft); color: var(--ink); font-weight: 900; font-size: 1rem;
+    }
+
+    .row { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 980px){ .row { grid-template-columns: 1.2fr .8fr; } }
+
+    .screen {
+      position: relative; z-index:0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .screen:before {
+      pointer-events: none;
+      z-index: -1;
+      content: "";
+      position: absolute; inset: -2px; border-radius: 26px; padding: 2px;
+      background: conic-gradient(from 120deg, var(--primary), var(--accent), var(--primary-2), var(--accent));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      animation: spin 10s linear infinite; opacity:.33;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .screen > * { position: relative; z-index: 1; }
+
+
+    h2 { margin: 0 0 12px; font-family: Fredoka, Nunito; font-size: 1.9rem; }
+    h3 { margin: 10px 0 8px; font-family: Fredoka, Nunito; font-size: 1.5rem; }
+
+    .section { margin: 14px 0; }
+    label { display:block; margin-bottom: 8px; font-weight: 900; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px; border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--soft); color: var(--ink);
+      font-size: 1.05rem; outline: none;
+    }
+
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      padding: 12px 18px; border-radius: 14px;
+      border: 1px solid transparent; font-weight: 900; font-size: 1.1rem;
+      color: #001; background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: var(--shadow); cursor: pointer;
+      transition: transform .08s ease, filter .15s ease, opacity .15s ease;
+    }
+    .btn:hover { filter: saturate(1.15) brightness(1.05); transform: translateY(-1px) scale(1.01); }
+    .btn:active { transform: translateY(0) scale(.99); }
+    .btn:disabled { opacity:.55; cursor:not-allowed; }
+    .btn.secondary { background: linear-gradient(135deg, #a78bfa, #f472b6); color: #001; }
+    .btn.ghost { background: transparent; border-color: var(--border); color: var(--ink); }
+    .btn.danger { background: linear-gradient(135deg, #fb7185, #ef4444); color: #fff; }
+    .btn.success { background: linear-gradient(135deg, #34d399, #10b981); color: #001; }
+
+    .pill { display:inline-flex; align-items:center; gap:8px; padding: 8px 12px; border-radius: 999px; background: var(--soft); color: var(--muted); font-weight: 900; }
+
+    .grid { display:grid; gap: 14px; }
+    .grid.auto { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .flex { display:flex; gap: 12px; align-items:center; flex-wrap: wrap; }
+
+    .players-list .player {
+      background: var(--soft); border:1px solid var(--border);
+      padding: 12px; border-radius: 16px; display:grid;
+      grid-template-columns: 1fr auto; gap: 8px; align-items:center;
+      font-size: 1.05rem;
+    }
+    .categories-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .category-btn {
+      background: var(--soft); border:1px solid var(--border); border-radius: 18px;
+      padding: 16px; min-height: 120px; cursor: pointer; text-align:center;
+      display:flex; flex-direction:column; justify-content:center; align-items:center;
+      font-size: 1.1rem;
+    }
+    .category-btn:hover { outline:3px solid var(--primary-2); }
+
+    .hidden { display:none !important; }
+
+    .game-prompt {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      text-align:center; font-weight: 900; letter-spacing:.4px;
+      padding: 26px; border-radius: 18px; min-height: 130px;
+      background: linear-gradient(135deg, rgba(125,211,252,.2), rgba(244,114,182,.16));
+      border: 2px dashed var(--border);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .timer { font-size: 2.4rem; font-weight: 900; color: var(--warn); }
+    .progress-wrap { width: 100%; height: 16px; background: var(--soft); border-radius: 999px; border:1px solid var(--border); overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width .2s linear; }
+
+    .score-board, .history-list { grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); }
+
+    @media (max-width: 640px){
+      .btn { width: 100%; font-size: 1.15rem; padding: 14px 18px; }
+      .flex-on-mobile { display:flex; flex-direction:column; align-items:stretch; }
+    }
+  
+/* Pause modal */
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:9999}
+.modal.hidden{display:none}
+.modal .modal-content{background:var(--card);color:var(--text);padding:20px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:420px;width:90%}
+
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title">🎉 PROMPTER</div>
+      <div class="flex">
+        <button id="home-btn" class="toggle" title="Go to home">🏠 Home</button>
+        <button id="theme-toggle" class="toggle" title="Toggle Dark/Light">🌙 Theme</button>
+        <button id="reset-storage" class="toggle" title="Clear saved data">🧹 Clear Saved</button>
+      </div>
+    </div>
+    <div class="subtitle">Turn it up! A neon-bright party guess-fest with wild twists, juicy sounds, and live hype.</div>
+
+    <!-- SETUP -->
+    <div id="setup-screen" class="row">
+      <div class="screen">
+        <h2>Game Setup</h2>
+
+        <div class="section">
+          <label>Upload Data File (JSON):</label>
+          <div class="flex flex-on-mobile">
+            <input type="file" id="json-file-input" accept=".json" style="display:none;" />
+            <button class="btn secondary" id="upload-btn">Upload Data File</button>
+            <button class="btn" id="load-embedded">Use Embedded Demo</button>
+          </div>
+          <div id="file-status" class="pill" style="margin-top:8px;">Using embedded data (6 categories)</div>
+        </div>
+
+        <div class="section grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+          <div>
+            <label>Timer (seconds)</label>
+            <select id="timer-select">
+              <option value="30">30</option>
+              <option value="45">45</option>
+              <option value="60" selected>60</option>
+              <option value="90">90</option>
+              <option value="120">120</option>
+            </select>
+          </div>
+          <div>
+            <label>Difficulty</label>
+            <select id="difficulty-select">
+              <option value="easy" selected>Easy</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <div>
+            <label>Bonus Challenges</label>
+            <select id="bonus-select">
+              <option value="off">Off</option>
+              <option value="light">Occasional</option>
+              <option value="frequent">Frequent</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section">
+          <label>Add Players (2-20)</label>
+          <div class="flex flex-on-mobile">
+            <input type="text" id="player-input" placeholder="Enter player name" maxlength="18" />
+            <button class="btn" id="add-player-btn">Add Player</button>
+          </div>
+          <div id="players-display" class="players-list grid section"></div>
+        </div>
+
+        <div class="section flex">
+          <button class="btn success" id="start-btn" disabled>Start Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Controls -->
+    <div class="screen" style="margin-top: 16px;">
+      <div style="text-align: center; font-size: 0.9rem; color: var(--muted);">
+        <strong>Keyboard Controls:</strong> 
+        <span style="margin: 0 8px;">→/Space = Got It</span>
+        <span style="margin: 0 8px;"><span style="margin: 0 8px;">↓/S = Skip</span>
+        <span style="margin: 0 8px;">P = Pause</span>
+        <span style="margin: 0 8px;">Esc = End</span>
+      </div>
+      <div style="text-align:center; font-size:0.85rem; color: var(--muted); margin-top:6px;">Developed by Saumyak Mukherjee, 2025</div>
+    </div>
+
+    <!-- PLAYER SELECT -->
+    <div id="player-selection-screen" class="screen hidden">
+      <h2>Choose the Guesser</h2>
+      <p class="subtitle">Who will be guessing this round?</p>
+      <div id="player-selector" class="players-list grid"></div>
+    </div>
+
+    <!-- CATEGORY SELECT -->
+    <div id="category-screen" class="screen hidden">
+      <h2>Choose a Category</h2>
+      <p class="subtitle">Guesser: <span id="current-player-name-2"></span> — look away!</p>
+      <div id="category-stats" class="pill" style="margin-bottom:8px;">Loading categories…</div>
+      <div id="categories-list" class="grid categories-grid"></div>
+    </div>
+
+    <!-- GAME -->
+    <div id="game-screen" class="screen hidden">
+      <div class="flex" style="justify-content: space-between;">
+        <div class="pill">Category: <strong id="category-name"></strong></div>
+        <div class="pill">Guesser: <strong id="guesser-name"></strong></div>
+      </div>
+
+      <div class="flex" style="align-items:center; gap:16px; margin:12px 0;">
+        <div class="timer" id="timer">60</div>
+        <div class="progress-wrap" style="flex:1;">
+          <div id="time-progress" class="progress-bar"></div>
+        </div>
+        <div class="pill">Prompt <span id="prompt-index">0</span></div>
+      </div>
+
+      <div id="challenge-banner" class="pill hidden">🎲 Bonus: <span id="challenge-text"></span></div>
+
+      <div class="game-prompt" id="game-prompt">Get Ready!</div>
+
+      <div class="flex" style="justify-content:center; margin-top:16px;">
+        <button class="btn success" id="btn-correct">Got It!</button>
+<button class="btn secondary" id="btn-skip">Skip</button>
+        <button class="btn ghost" id="btn-pause">Pause</button>
+        <button class="btn danger" id="btn-end">End Game</button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results-screen" class="screen hidden">
+      <h2>Round Results</h2>
+      <p class="subtitle">Player: <span id="result-player-name"></span></p>
+
+      <h3>Scoreboard</h3>
+      <div class="grid score-board" id="results-score-board"></div>
+
+      <h3>Round Recap</h3>
+      <div id="round-history" class="history-list grid"></div>
+
+      <div class="flex" style="margin-top:12px;">
+        <button class="btn success" id="btn-next">Next Round</button>
+        <button class="btn ghost" id="btn-final">Show Final Results</button>
+      </div>
+    </div>
+
+    <!-- FINAL -->
+    <div id="final-screen" class="screen hidden">
+      <h2>Game Over</h2>
+      <div id="winner-announcement" style="margin-bottom:10px;"></div>
+      <div id="final-score-board" class="grid score-board"></div>
+
+      <h3>Game History</h3>
+      <div id="game-history" class="history-list grid"></div>
+
+      <div class="flex" style="margin-top:12px;">
+        <button class="btn success" id="btn-restart">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ====== GAME STATE CLASS ======
+class GameState {
+  constructor() {
+    this.reset();
+  }
+
+  reset() {
+    this.gameData = null;
+    this.players = [];
+    this.currentPlayerIndex = 0;
+    this.currentCategoryKey = null;
+    this.currentCategory = null;
+    this.currentPrompts = [];
+    this.usedPromptsGlobal = {}; // key->Set
+    this.usedPromptsRound = [];
+    this.gameTimer = null;
+    this.countdownTimer = null;
+    this.timeLeft = 60;
+    this.timerDuration = 60;
+    this.roundStats = { correct: 0, wrong: 0, skip: 0 };
+    this.bonusMode = 'off';
+    this.difficulty = 'easy';
+    this.isPaused = false;
+    this.usingEmbeddedData = true;
+    this.roundHistory = [];
+    this.gameHistory = [];
+    this.theme = localStorage.getItem('pp_theme') || 'dark';
+    this.gameStarted = false;
+    this.currentPrompt = '';
+    this.currentChallenge = '';
+  }
+
+  clearTimers() {
+    if (this.gameTimer) {
+      clearInterval(this.gameTimer);
+      this.gameTimer = null;
+    }
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+  }
+}
+
+// Global game state instance
+const gameState = new GameState();
+
+// ====== AUDIO MANAGER ======
+class AudioManager {
+  constructor() {
+    this.audioCtx = null;
+    this.isEnabled = true;
+  }
+
+  async initContext() {
+    if (!this.audioCtx) {
+      try {
+        this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.audioCtx.state === 'suspended') {
+          await this.audioCtx.resume();
+        }
+      } catch(e) {
+        console.warn('Web Audio not supported');
+        this.isEnabled = false;
+      }
+    }
+  }
+
+  async beep(freq = 880, dur = 120, type = 'sine', vol = 0.1) {
+    if (!this.isEnabled) return;
+    
+    try {
+      await this.initContext();
+      if (!this.audioCtx) return;
+
+      const oscillator = this.audioCtx.createOscillator();
+      const gainNode = this.audioCtx.createGain();
+      
+      oscillator.type = type;
+      oscillator.frequency.value = freq;
+      gainNode.gain.value = vol;
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(this.audioCtx.destination);
+      
+      oscillator.start();
+      setTimeout(() => {
+        try {
+          oscillator.stop();
+        } catch(e) {
+          // Oscillator already stopped
+        }
+      }, dur);
+    } catch(e) {
+      console.warn('Audio playback failed:', e);
+    }
+  }
+
+
+  async resumeAfterPrompt(){
+    try { await this.initContext(); if (this.audioCtx && this.audioCtx.state === 'suspended') await this.audioCtx.resume(); } catch(e){}
+  }
+
+  async playSound(which) {
+    switch(which) {
+      case 'start':
+        await this.beep(660, 140, 'triangle', 0.08);
+        setTimeout(() => this.beep(880, 180, 'triangle', 0.09), 160);
+        break;
+      case 'correct':
+        await this.beep(880, 120, 'sine', 0.12);
+        setTimeout(() => this.beep(1320, 120, 'sine', 0.12), 120);
+        break;
+      case 'wrong':
+        await this.beep(200, 180, 'sawtooth', 0.09);
+        setTimeout(() => this.beep(160, 200, 'sawtooth', 0.08), 140);
+        break;
+      case 'skip':
+        await this.beep(420, 120, 'square', 0.08);
+        break;
+      case 'end':
+        await this.beep(330, 240, 'triangle', 0.09);
+        setTimeout(() => this.beep(220, 260, 'triangle', 0.09), 240);
+        break;
+    }
+  }
+
+  cleanup() {
+    if (this.audioCtx && this.audioCtx.state !== 'closed') {
+      this.audioCtx.close();
+      this.audioCtx = null;
+    }
+  }
+}
+
+// Global audio manager instance
+const audioManager = new AudioManager();
+
+// ====== EMBEDDED DEMO DATA ======
+const embeddedGameData = {
+  categories: {
+    bollywood_movies: { name: "Bollywood Movies", prompts: ["3 Idiots", "Dangal", "Sholay", "DDLJ", "Lagaan", "Queen"] },
+    indian_street_food: { name: "Indian Street Food", prompts: ["Pani Puri", "Bhel Puri", "Vada Pav", "Samosa", "Chaat", "Dosa"] },
+    animals: { name: "Animals", prompts: ["Elephant", "Tiger", "Kangaroo", "Penguin", "Octopus", "Wolf"] },
+    occupations: { name: "Occupations", prompts: ["Doctor", "Engineer", "Teacher", "Chef", "Pilot", "Artist"] },
+    hollywood_movies: { name: "Hollywood Movies", prompts: ["Titanic", "Avatar", "Batman", "Jurassic Park", "Toy Story", "Inception"] },
+    sports: { name: "Sports", prompts: ["Football", "Cricket", "Basketball", "Tennis", "Golf", "Hockey"] }
+  }
+};
+
+// ====== STORAGE HELPERS ======
+class StorageManager {
+  static savePlayers() {
+    try {
+      localStorage.setItem('pp_players', JSON.stringify(gameState.players));
+      return true;
+    } catch(e) {
+      console.warn('Failed to save players:', e);
+      return false;
+    }
+  }
+
+  static loadPlayers() {
+    try {
+      const stored = localStorage.getItem('pp_players');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          gameState.players = parsed.map(p => ({
+            name: this.sanitizeString(p.name || ''),
+            score: parseInt(p.score || 0, 10) || 0,
+            roundsPlayed: parseInt(p.roundsPlayed || 0, 10) || 0
+          }));
+          return true;
+        }
+      }
+    } catch(e) {
+      console.warn('Failed to load players:', e);
+    }
+    return false;
+  }
+
+  static saveLastJSON(data) {
+    try {
+      localStorage.setItem('pp_last_json', JSON.stringify(data));
+      return true;
+    } catch(e) {
+      console.warn('Failed to save JSON data:', e);
+      return false;
+    }
+  }
+
+  static loadLastJSON() {
+    try {
+      const stored = localStorage.getItem('pp_last_json');
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch(e) {
+      console.warn('Failed to load JSON data:', e);
+    }
+    return null;
+  }
+
+  static sanitizeString(str) {
+    return String(str).replace(/[<>"'&]/g, '').trim().slice(0, 50);
+  }
+
+  static escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+}
+
+// ====== EVENT MANAGER ======
+class EventManager {
+  constructor() {
+    this.listeners = new Map();
+    this.keyboardHandler = null;
+  }
+
+  addListener(element, event, handler, key = null) {
+    const listenerKey = key || `${element.id || 'unknown'}_${event}_${Date.now()}`;
+    
+    if (this.listeners.has(listenerKey)) {
+      this.removeListener(listenerKey);
+    }
+    
+    element.addEventListener(event, handler);
+    this.listeners.set(listenerKey, { element, event, handler });
+    
+    return listenerKey;
+  }
+
+  removeListener(key) {
+    const listener = this.listeners.get(key);
+    if (listener) {
+      listener.element.removeEventListener(listener.event, listener.handler);
+      this.listeners.delete(key);
+    }
+  }
+
+  removeAllListeners() {
+    for (const [key, listener] of this.listeners) {
+      listener.element.removeEventListener(listener.event, listener.handler);
+    }
+    this.listeners.clear();
+  }
+
+  setupKeyboardShortcuts() {
+    if (this.keyboardHandler) {
+      document.removeEventListener('keydown', this.keyboardHandler);
+    }
+
+    this.keyboardHandler = (e) => {
+      const gameScreen = document.getElementById('game-screen');
+      if (!gameScreen || gameScreen.classList.contains('hidden')) return;
+      if (!gameState.gameStarted) return;
+      
+      switch(e.key) {
+        case 'ArrowRight':
+        case ' ':
+          e.preventDefault();
+          GameController.correctAnswer();
+          break;
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          e.preventDefault();
+          GameController.skipAnswer();
+          break;
+        case 'p':
+        case 'P':
+          e.preventDefault();
+          if (gameState.isPaused) { GameController.resumeGame(); }
+          else { GameController.pauseGame(); }
+          break;
+        case 'Escape':
+          e.preventDefault();
+          GameController.endGame();
+          break;
+      }
+    };
+
+    document.addEventListener('keydown', this.keyboardHandler);
+  }
+
+  cleanup() {
+    this.removeAllListeners();
+    if (this.keyboardHandler) {
+      document.removeEventListener('keydown', this.keyboardHandler);
+      this.keyboardHandler = null;
+    }
+  }
+}
+
+// Global event manager instance
+const eventManager = new EventManager();
+
+// ====== UTILITY FUNCTIONS ======
+
+// ====== CONTROL LOCK ======
+function setControlsDisabled(disabled){
+  const ids = ['btn-correct','btn-skip','btn-pause','btn-end'];
+  ids.forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled=!!disabled; });
+}
+
+function scrollToTop() {
+  try {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  } catch(e) {
+    window.scrollTo(0, 0);
+  }
+}
+
+function shuffle(arr) {
+  const shuffled = [...arr];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function ensureCategoryUsedSet(key) {
+  if (!gameState.usedPromptsGlobal[key]) {
+    gameState.usedPromptsGlobal[key] = new Set();
+  }
+}
+
+// ====== UI CONTROLLER ======
+class UIController {
+  static hideAllScreens() {
+    const screens = ['setup-screen', 'player-selection-screen', 'category-screen', 'game-screen', 'results-screen', 'final-screen'];
+    screens.forEach(id => {
+      const screen = document.getElementById(id);
+      if (screen) screen.classList.add('hidden');
+    });
+  }
+
+  static showScreen(screenId) {
+    this.hideAllScreens();
+    const screen = document.getElementById(screenId);
+    if (screen) screen.classList.remove('hidden');
+    scrollToTop();
+  }
+
+  static updatePlayersDisplay() {
+    const display = document.getElementById('players-display');
+    if (!display) return;
+
+    if (gameState.players.length === 0) {
+      display.innerHTML = '<p style="color: var(--muted); text-align: center;">No players added yet</p>';
+      return;
+    }
+
+    display.innerHTML = gameState.players.map((player, index) => {
+      const safeName = StorageManager.escapeHtml(player.name);
+      return `<div class="player">
+        <div><strong style="font-size:1.15rem">${safeName}</strong>
+          <div style="color:var(--muted); font-size:1rem">Score: ${player.score} • Rounds: ${player.roundsPlayed}</div>
+        </div>
+        <button class="btn ghost" data-remove-index="${index}">Remove</button>
+      </div>`;
+    }).join('');
+  }
+
+  static updateStartButton() {
+    const startBtn = document.getElementById('start-btn');
+    if (startBtn) {
+      startBtn.disabled = gameState.players.length < 2;
+    }
+  }
+
+  static applyTheme() {
+    document.documentElement.setAttribute('data-theme', gameState.theme);
+    try {
+      localStorage.setItem('pp_theme', gameState.theme);
+    } catch(e) {
+      console.warn('Failed to save theme preference');
+    }
+  }
+
+  static updateFileStatus(message) {
+    const status = document.getElementById('file-status');
+    if (status) status.textContent = message;
+  }
+
+  static showPlayerSelection() {
+    this.showScreen('player-selection-screen');
+    
+    const selector = document.getElementById('player-selector');
+    if (!selector) return;
+
+    selector.innerHTML = gameState.players.map((player, index) => {
+      const safeName = StorageManager.escapeHtml(player.name);
+      return `<div class="player" style="cursor:pointer" data-player-index="${index}">
+        <div><strong style="font-size:1.2rem">${safeName}</strong>
+          <div style="color:var(--muted); font-size:1rem">Score: ${player.score} • Rounds: ${player.roundsPlayed}</div>
+        </div>
+        <div class="btn">Choose</div>
+      </div>`;
+    }).join('');
+  }
+
+  static showCategorySelection() {
+    this.showScreen('category-screen');
+    
+    const currentPlayerName = document.getElementById('current-player-name-2');
+    if (currentPlayerName) {
+      currentPlayerName.textContent = gameState.players[gameState.currentPlayerIndex].name;
+    }
+
+    const categoryList = document.getElementById('categories-list');
+    const categoryStats = document.getElementById('category-stats');
+    
+    if (!categoryList || !gameState.gameData) return;
+
+    const keys = Object.keys(gameState.gameData.categories);
+    let totalPrompts = 0;
+    keys.forEach(key => {
+      totalPrompts += (gameState.gameData.categories[key].prompts || []).length;
+    });
+
+    if (categoryStats) {
+      categoryStats.textContent = `${keys.length} categories • ${totalPrompts} prompts`;
+    }
+
+    categoryList.innerHTML = keys.map(key => {
+      const category = gameState.gameData.categories[key];
+      const safeName = StorageManager.escapeHtml(category.name);
+      return `<div class=\"category-btn\" data-category-key=\"${StorageManager.escapeHtml(key)}\">
+        <strong style="font-size:1.15rem">${safeName}</strong>
+        <div style="color:var(--muted); font-size:1rem">${category.prompts.length} prompts</div>
+      </div>`;
+    }).join('');
+  }
+
+  
+  static showPauseModal(show=true){
+    const m=document.getElementById('pause-modal');
+    if(!m) return;
+    if(show){ m.classList.remove('hidden'); m.setAttribute('aria-hidden','false'); }
+    else{ m.classList.add('hidden'); m.setAttribute('aria-hidden','true'); }
+  }
+
+  static updateGameScreen() {
+    const elements = {
+      categoryName: document.getElementById('category-name'),
+      guesserName: document.getElementById('guesser-name'),
+      timer: document.getElementById('timer'),
+      timeProgress: document.getElementById('time-progress'),
+      promptIndex: document.getElementById('prompt-index'),
+      gamePrompt: document.getElementById('game-prompt')
+    };
+
+    if (elements.categoryName && gameState.currentCategory) {
+      elements.categoryName.textContent = gameState.currentCategory.name;
+    }
+    
+    if (elements.guesserName && gameState.players[gameState.currentPlayerIndex]) {
+      elements.guesserName.textContent = gameState.players[gameState.currentPlayerIndex].name;
+    }
+    
+    if (elements.timer) {
+      elements.timer.textContent = gameState.timeLeft;
+    }
+    
+    if (elements.timeProgress) {
+      elements.timeProgress.style.width = '0%';
+    }
+    
+    if (elements.promptIndex) {
+      elements.promptIndex.textContent = '0';
+    }
+    
+    if (elements.gamePrompt) {
+      elements.gamePrompt.textContent = 'Get Ready!';
+    }
+  }
+
+  static updateChallengeBanner(challenge) {
+    const banner = document.getElementById('challenge-banner');
+    const challengeText = document.getElementById('challenge-text');
+    
+    if (!banner || !challengeText) return;
+
+    if (challenge) {
+      banner.classList.remove('hidden');
+      challengeText.textContent = challenge;
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  static showResults() {
+    this.showScreen('results-screen');
+    
+    const resultPlayerName = document.getElementById('result-player-name');
+    if (resultPlayerName) {
+      resultPlayerName.textContent = gameState.players[gameState.currentPlayerIndex].name;
+    }
+
+    this.updateScoreboard('results-score-board');
+    this.updateRoundHistory();
+  }
+
+  static updateScoreboard(elementId) {
+    const boardEl = document.getElementById(elementId);
+    if (!boardEl) return;
+
+    const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+    const maxScore = Math.max(1, ...sorted.map(p => p.score));
+
+    boardEl.innerHTML = sorted.map(player => {
+      const width = Math.round((player.score / maxScore) * 100);
+      const safeName = StorageManager.escapeHtml(player.name);
+      return `<div class="player">
+        <div style="grid-column: span 2;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>${safeName}</strong></div>
+            <div style="font-weight:900; font-size:1.1rem;">${player.score}</div>
+          </div>
+          <div class="progress-wrap" style="height:12px; margin-top:6px;">
+            <div class="progress-bar" style="width:${width}%"></div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  static updateRoundHistory() {
+    const historyEl = document.getElementById('round-history');
+    if (!historyEl) return;
+
+    historyEl.innerHTML = gameState.roundHistory.map(record => {
+      const color = record.result === 'correct' ? 'var(--good)' : 
+                   (record.result === 'wrong' ? 'var(--bad)' : 'var(--muted)');
+      const challengeDiv = record.challenge ? 
+        `<div class="pill" style="margin-top:6px;">🎲 ${StorageManager.escapeHtml(record.challenge)}</div>` : '';
+      
+      const safePrompt = StorageManager.escapeHtml(record.prompt);
+      const safeCategory = StorageManager.escapeHtml(record.category);
+      const safePlayer = StorageManager.escapeHtml(record.player);
+      const safeResult = StorageManager.escapeHtml(record.result);
+      
+      return `<div class="player">
+        <div><strong>${safePrompt}</strong>
+          <div style="color:var(--muted); font-size:1rem">${safeCategory} • ${safePlayer} • ${record.when}</div>
+          ${challengeDiv}
+        </div>
+        <div style="text-align:right; font-weight:900; color:${color}; text-transform:uppercase;">${safeResult}</div>
+      </div>`;
+    }).join('');
+  }
+
+  static showFinalResults() {
+    this.showScreen('final-screen');
+    
+    const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+    const topPlayer = sorted[0];
+    
+    const winnerAnnouncement = document.getElementById('winner-announcement');
+    if (winnerAnnouncement && topPlayer) {
+      let announcement;
+      if (sorted.length > 1 && sorted[0].score === sorted[1].score) {
+        const tied = sorted.filter(p => p.score === topPlayer.score)
+                           .map(p => StorageManager.escapeHtml(p.name))
+                           .join(', ');
+        announcement = `<div class="pill">🤝 Tie! ${tied} with ${topPlayer.score} points</div>`;
+      } else {
+        const safeName = StorageManager.escapeHtml(topPlayer.name);
+        announcement = `<div class="pill">🏆 Winner: <strong>${safeName}</strong> with ${topPlayer.score} points</div>`;
+      }
+      winnerAnnouncement.innerHTML = announcement;
+    }
+
+    this.updateFinalScoreboard();
+    this.updateGameHistory();
+  }
+
+  static updateFinalScoreboard() {
+    const boardEl = document.getElementById('final-score-board');
+    if (!boardEl) return;
+
+    const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
+    const maxScore = Math.max(1, ...sorted.map(p => p.score));
+
+    boardEl.innerHTML = sorted.map((player, index) => {
+      const medal = index === 0 ? '🥇' : (index === 1 ? '🥈' : (index === 2 ? '🥉' : `#${index + 1}`));
+      const width = Math.round((player.score / maxScore) * 100);
+      const safeName = StorageManager.escapeHtml(player.name);
+      
+      return `<div class="player ${index === 0 ? 'current-player' : ''}">
+        <div><strong>${safeName}</strong> <span class="pill" style="margin-left:6px;">${medal}</span></div>
+        <div style="text-align:right; font-weight:900">${player.score}</div>
+        <div class="progress-wrap" style="grid-column: span 2; margin-top:6px;">
+          <div class="progress-bar" style="width:${width}%"></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  static updateGameHistory() {
+    const historyEl = document.getElementById('game-history');
+    if (!historyEl) return;
+
+    historyEl.innerHTML = gameState.gameHistory.map(record => {
+      const color = record.result === 'correct' ? 'var(--good)' : 
+                   (record.result === 'wrong' ? 'var(--bad)' : 'var(--muted)');
+      const challengeDiv = record.challenge ? 
+        `<div class="pill" style="margin-top:6px;">🎲 ${StorageManager.escapeHtml(record.challenge)}</div>` : '';
+      
+      const safePrompt = StorageManager.escapeHtml(record.prompt);
+      const safeCategory = StorageManager.escapeHtml(record.category);
+      const safePlayer = StorageManager.escapeHtml(record.player);
+      const safeResult = StorageManager.escapeHtml(record.result);
+      
+      return `<div class="player">
+        <div><strong>${safePrompt}</strong>
+          <div style="color:var(--muted); font-size:1rem">${safeCategory} • ${safePlayer} • ${record.when}</div>
+          ${challengeDiv}
+        </div>
+        <div style="text-align:right; font-weight:900; color:${color}; text-transform:uppercase;">${safeResult}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ====== GAME CONTROLLER ======
+class GameController {
+  static init() {
+    gameState.gameData = embeddedGameData;
+    gameState.usingEmbeddedData = true;
+    
+    UIController.updateFileStatus('Using embedded data (6 categories)');
+    this.setupFileUpload();
+    this.installEventListeners();
+    
+    StorageManager.loadPlayers();
+    UIController.updatePlayersDisplay();
+    UIController.updateStartButton();
+    UIController.applyTheme();
+
+    // Auto-load last JSON
+    const savedData = StorageManager.loadLastJSON();
+    if (savedData && savedData.categories && typeof savedData.categories === 'object') {
+      gameState.gameData = savedData;
+      gameState.usingEmbeddedData = false;
+      UIController.updateFileStatus(`Loaded saved data (${Object.keys(savedData.categories).length} categories)`);
+    }
+
+    eventManager.setupKeyboardShortcuts();
+  }
+
+  static setupFileUpload() {
+    const fileInput = document.getElementById('json-file-input');
+    const uploadBtn = document.getElementById('upload-btn');
+    const useEmbeddedBtn = document.getElementById('load-embedded');
+
+    if (uploadBtn && fileInput) {
+      eventManager.addListener(uploadBtn, 'click', () => fileInput.click(), 'upload-btn-click');
+    }
+
+    if (fileInput) {
+      eventManager.addListener(fileInput, 'change', this.handleFileUpload.bind(this), 'file-input-change');
+    }
+
+    if (useEmbeddedBtn) {
+      eventManager.addListener(useEmbeddedBtn, 'click', this.useEmbeddedData.bind(this), 'embedded-btn-click');
+    }
+  }
+
+  static async handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    UIController.updateFileStatus('Loading...');
+
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      if (!data.categories || typeof data.categories !== 'object') {
+        throw new Error('Invalid JSON: missing "categories" object');
+      }
+
+      let totalPrompts = 0;
+      for (const [key, category] of Object.entries(data.categories)) {
+        if (!category.name || !Array.isArray(category.prompts)) {
+          throw new Error(`Invalid category: ${key} (needs name and prompts array)`);
+        }
+        totalPrompts += category.prompts.length;
+      }
+
+      gameState.gameData = data;
+      gameState.usingEmbeddedData = false;
+      
+      StorageManager.saveLastJSON(data);
+      UIController.updateFileStatus(`Loaded: ${file.name} (${Object.keys(data.categories).length} categories, ${totalPrompts} prompts)`);
+      
+    } catch (error) {
+      UIController.updateFileStatus('Error: ' + error.message);
+      console.error('File upload error:', error);
+    }
+  }
+
+  static useEmbeddedData() {
+    gameState.gameData = embeddedGameData;
+    gameState.usingEmbeddedData = true;
+    
+    try {
+      localStorage.removeItem('pp_last_json');
+    } catch(e) {
+      console.warn('Failed to clear saved JSON data');
+    }
+    
+    UIController.updateFileStatus('Using embedded data (6 categories)');
+  }
+
+  static installEventListeners() {
+
+    // Delegated: remove player
+    const playersDisplay = document.getElementById('players-display');
+    if (playersDisplay && !playersDisplay.__boundRemove) {
+      playersDisplay.addEventListener('click', (e)=>{
+        const btn = e.target.closest('[data-remove-index]'); if (!btn) return;
+        const idx = parseInt(btn.getAttribute('data-remove-index'), 10);
+        if (Number.isFinite(idx)) GameController.removePlayer(idx);
+      });
+      playersDisplay.__boundRemove = true;
+    }
+
+    // Delegated: choose guesser
+    const selector = document.getElementById('player-selector');
+    if (selector && !selector.__boundChoose) {
+      selector.addEventListener('click', (e)=>{
+        const card = e.target.closest('[data-player-index]'); if (!card) return;
+        const idx = parseInt(card.getAttribute('data-player-index'), 10);
+        if (Number.isFinite(idx)) GameController.selectGuesser(idx);
+      });
+      selector.__boundChoose = true;
+    }
+
+    // Delegated: choose category
+    const catList = document.getElementById('categories-list');
+    if (catList && !catList.__boundCats) {
+      catList.addEventListener('click', (e)=>{
+        const card = e.target.closest('[data-category-key]'); if (!card) return;
+        const key = card.getAttribute('data-category-key');
+        if (key) GameController.selectCategory(key);
+      });
+      catList.__boundCats = true;
+    }
+
+    // Theme and navigation
+    eventManager.addListener(document.getElementById('home-btn'), 'click', this.goHome.bind(this), 'home-btn');
+    eventManager.addListener(document.getElementById('theme-toggle'), 'click', this.toggleTheme.bind(this), 'theme-toggle');
+    eventManager.addListener(document.getElementById('reset-storage'), 'click', this.resetStorage.bind(this), 'reset-storage');
+
+    // Setup screen
+    eventManager.addListener(document.getElementById('timer-select'), 'change', (e) => {
+      gameState.timerDuration = parseInt(e.target.value, 10);
+    }, 'timer-select');
+    
+    const diffSel = document.getElementById('difficulty-select');
+    if (diffSel) {
+      eventManager.addListener(diffSel, 'change', (e) => { gameState.difficulty = e.target.value; }, 'difficulty-select');
+    }
+    
+    eventManager.addListener(document.getElementById('bonus-select'), 'change', (e) => {
+      gameState.bonusMode = e.target.value;
+    }, 'bonus-select');
+
+    // Player management
+    eventManager.addListener(document.getElementById('add-player-btn'), 'click', this.addPlayer.bind(this), 'add-player-btn');
+    eventManager.addListener(document.getElementById('player-input'), 'keypress', (e) => {
+      if (e.key === 'Enter') this.addPlayer();
+    }, 'player-input-enter');
+
+    // Game flow
+    eventManager.addListener(document.getElementById('start-btn'), 'click', this.startGame.bind(this), 'start-btn');
+
+    // Game controls
+    eventManager.addListener(document.getElementById('btn-correct'), 'click', this.correctAnswer.bind(this), 'btn-correct');
+eventManager.addListener(document.getElementById('btn-skip'), 'click', this.skipAnswer.bind(this), 'btn-skip');
+    eventManager.addListener(document.getElementById('btn-pause'), 'click', this.pauseGame.bind(this), 'btn-pause');
+    eventManager.addListener(document.getElementById('btn-end'), 'click', this.endGame.bind(this), 'btn-end');
+
+    const rbtn = document.getElementById('btn-resume');
+    if(rbtn){ eventManager.addListener(rbtn, 'click', this.resumeGame.bind(this), 'btn-resume'); }
+    const endPauseBtn = document.getElementById('btn-end-from-pause');
+    if(endPauseBtn){ eventManager.addListener(endPauseBtn, 'click', this.endGame.bind(this), 'btn-end-from-pause'); }
+
+    // Results controls
+    eventManager.addListener(document.getElementById('btn-next'), 'click', this.nextPlayer.bind(this), 'btn-next');
+    eventManager.addListener(document.getElementById('btn-final'), 'click', this.showFinalResults.bind(this), 'btn-final');
+
+    // Final screen
+    eventManager.addListener(document.getElementById('btn-restart'), 'click', this.restartGame.bind(this), 'btn-restart');
+  }
+
+  static goHome() {
+    gameState.clearTimers();
+    UIController.showScreen('setup-screen');
+    UIController.updatePlayersDisplay();
+    UIController.updateStartButton();
+  }
+
+  static toggleTheme() {
+    gameState.theme = gameState.theme === 'dark' ? 'light' : 'dark';
+    UIController.applyTheme();
+  }
+
+  static resetStorage() {
+    const confirmation = confirm('This will reset all data including players, uploaded file, and settings. Continue?');
+    if (!confirmation) return;
+    
+    try {
+      // Clear all localStorage data
+      localStorage.removeItem('pp_last_json');
+      localStorage.removeItem('pp_theme');
+      localStorage.removeItem('pp_players');
+      
+      // Reset game state
+      gameState.reset();
+      gameState.gameData = null;
+      gameState.players = [];
+      
+      // Reset UI elements to defaults
+      document.getElementById('timer-select').value = '60';
+      document.getElementById('bonus-select').value = 'off';
+      document.getElementById('player-input').value = '';
+      
+      // Clear file input
+      const fileInput = document.getElementById('json-file-input');
+      if (fileInput) fileInput.value = '';
+      
+      // Update UI
+      UIController.updateFileStatus('No data loaded - please upload a JSON file');
+      UIController.updatePlayersDisplay();
+      UIController.updateStartButton();
+      
+      // Reset theme to default
+      gameState.theme = 'dark';
+      UIController.applyTheme();
+      
+      alert('All data has been reset.');
+      
+    } catch(e) {
+      console.warn('Failed to reset some data:', e);
+      alert('Reset completed with some warnings. Check console for details.');
+    }
+  }
+
+  static addPlayer() {
+    const input = document.getElementById('player-input');
+    if (!input) return;
+
+    const name = StorageManager.sanitizeString(input.value);
+    if (!name) {
+      alert('Please enter a valid player name');
+      return;
+    }
+
+    if (gameState.players.length >= 20) {
+      alert('Maximum 20 players allowed!');
+      return;
+    }
+
+    if (gameState.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+      alert('Player name already exists!');
+      return;
+    }
+
+    gameState.players.push({ name, score: 0, roundsPlayed: 0 });
+    input.value = '';
+    
+    StorageManager.savePlayers();
+    UIController.updatePlayersDisplay();
+    UIController.updateStartButton();
+  }
+
+  static removePlayer(index) {
+    if (index >= 0 && index < gameState.players.length) {
+      gameState.players.splice(index, 1);
+      StorageManager.savePlayers();
+      UIController.updatePlayersDisplay();
+      UIController.updateStartButton();
+    }
+  }
+
+  static startGame() {
+    if (!gameState.gameData) {
+      alert('Please upload a JSON data file before starting the game.');
+      return;
+    }
+    if (gameState.players.length < 2) {
+      alert('Need at least 2 players');
+      return;
+    }
+    UIController.showPlayerSelection();
+  }
+
+  static selectGuesser(index) {
+    gameState.currentPlayerIndex = index;
+    UIController.showCategorySelection();
+  }
+
+  static selectCategory(key) {
+    gameState.currentCategoryKey = key;
+    gameState.currentCategory = gameState.gameData.categories[key];
+    this.startRound();
+  }
+
+  static startRound() {
+    setControlsDisabled(true);
+    gameState.gameStarted = false;
+    gameState.roundStats = { correct: 0, wrong: 0, skip: 0 };
+    gameState.roundHistory = [];
+    gameState.usedPromptsRound = [];
+    gameState.timeLeft = parseInt(document.getElementById('timer-select').value, 10) || 60;
+    gameState.timerDuration = gameState.timeLeft;
+
+    gameState.isPaused = false;
+    UIController.showScreen('game-screen');
+    UIController.updateGameScreen();
+    
+    audioManager.playSound('start');
+
+    // Prepare prompts avoiding global repeats
+    ensureCategoryUsedSet(gameState.currentCategoryKey);
+    const usedSet = gameState.usedPromptsGlobal[gameState.currentCategoryKey];
+    const freshPrompts = gameState.currentCategory.prompts.filter(p => !usedSet.has(p));
+    const promptsToUse = freshPrompts.length > 0 ? freshPrompts : gameState.currentCategory.prompts;
+    gameState.currentPrompts = shuffle([...promptsToUse]);
+
+    this.startCountdown();
+  }
+
+  static startCountdown() {
+    let countdown = 3;
+    const timerEl = document.getElementById('timer');
+    
+    gameState.countdownTimer = setInterval(() => {
+      if (timerEl) timerEl.textContent = countdown;
+      countdown--;
+      
+      if (countdown < 0) {
+        setControlsDisabled(false);
+        gameState.gameStarted = true;
+        gameState.clearTimers();
+        gameState.gameStarted = true; // Enable keyboard controls
+        this.showNextPrompt();
+        this.startTimer();
+      }
+    }, 1000);
+  }
+
+  static startTimer() {
+    const timerEl = document.getElementById('timer');
+    const progressEl = document.getElementById('time-progress');
+    const totalTime = gameState.timerDuration;
+
+    gameState.gameTimer = setInterval(() => {
+      gameState.timeLeft--;
+      
+      if (timerEl) {
+        timerEl.textContent = gameState.timeLeft;
+        timerEl.style.color = gameState.timeLeft <= 10 ? 'var(--bad)' : 'var(--warn)';
+      }
+      
+      if (progressEl) {
+        const percentage = 100 * (1 - (gameState.timeLeft / totalTime));
+        progressEl.style.width = percentage + '%';
+      }
+      
+      if (gameState.timeLeft <= 0) {
+        this.endRound();
+      }
+    }, 1000);
+  }
+
+  static showNextPrompt() {
+    if (gameState.currentPrompts.length === 0) {
+      gameState.currentPrompts = shuffle([...gameState.usedPromptsRound]);
+      gameState.usedPromptsRound = [];
+    }
+
+    const prompt = gameState.currentPrompts.pop();
+    gameState.usedPromptsRound.push(prompt);
+    gameState.currentPrompt = prompt;
+
+    ensureCategoryUsedSet(gameState.currentCategoryKey);
+    gameState.usedPromptsGlobal[gameState.currentCategoryKey].add(prompt);
+
+    const challenge = this.maybeChallenge();
+    gameState.currentChallenge = challenge || '';
+
+    const gamePromptEl = document.getElementById('game-prompt');
+    const promptIndexEl = document.getElementById('prompt-index');
+    
+    if (gamePromptEl) gamePromptEl.textContent = prompt;
+    if (promptIndexEl) promptIndexEl.textContent = String(gameState.usedPromptsRound.length);
+    
+    UIController.updateChallengeBanner(challenge);
+  }
+
+  static maybeChallenge() {
+    const challenges = [
+      "Describe in 3 words only",
+      "No gestures allowed", 
+      "No nouns — verbs/adjectives only",
+      "One-sentence limit",
+      "Speak in a whisper",
+      "Act silently (no words)",
+      "Use only movie references",
+      "Rhyme every sentence",
+      "Robot voice only",
+      "No pointing at objects"
+    ];
+
+    let chance = 0;
+    if (gameState.bonusMode === 'light') chance = 0.18;
+    if (gameState.bonusMode === 'frequent') chance = 0.42;
+
+    if (Math.random() < chance) {
+      return challenges[Math.floor(Math.random() * challenges.length)];
+    }
+    return null;
+  }
+
+  static recordResult(kind) {
+    gameState.roundHistory.push({
+      when: new Date().toLocaleString(),
+      category: gameState.currentCategory.name,
+      categoryKey: gameState.currentCategoryKey,
+      player: gameState.players[gameState.currentPlayerIndex].name,
+      prompt: gameState.currentPrompt,
+      result: kind,
+      challenge: gameState.currentChallenge
+    });
+  }
+
+  static correctAnswer() {
+    gameState.roundStats.correct++;
+    gameState.players[gameState.currentPlayerIndex].score++;
+    this.recordResult('correct');
+    audioManager.playSound('correct');
+    this.showNextPrompt();
+  }
+
+  static wrongAnswer() {
+    gameState.roundStats.wrong++;
+    this.recordResult('wrong');
+    audioManager.playSound('wrong');
+    this.showNextPrompt();
+  }
+
+  static skipAnswer() {
+    gameState.roundStats.skip++;
+    // scoring: easy skip = 0, hard skip = -1
+    if (gameState.difficulty === 'hard') {
+      gameState.players[gameState.currentPlayerIndex].score--;
+    }
+    this.recordResult('skip');
+    audioManager.playSound('skip');
+    this.showNextPrompt();
+  }
+
+  static async pauseGame() {
+    if (gameState.gameTimer) {
+      gameState.clearTimers();
+      gameState.isPaused = true;
+      UIController.showPauseModal(true);
+    }
+  }
+
+  static async resumeGame() {
+    if (!gameState.isPaused) return;
+    UIController.showPauseModal(false);
+    gameState.isPaused = false;
+    await audioManager.resumeAfterPrompt();
+    this.startTimer();
+  }
+
+  static endGame() {
+    gameState.clearTimers();
+    audioManager.playSound('end');
+    this.showFinalResults();
+  }
+
+  static endRound() {
+    gameState.clearTimers();
+    gameState.players[gameState.currentPlayerIndex].roundsPlayed++;
+    StorageManager.savePlayers();
+    
+    // Add to full game history
+    gameState.gameHistory.push(...gameState.roundHistory);
+    UIController.showResults();
+  }
+
+  static nextPlayer() {
+    UIController.showPlayerSelection();
+  }
+
+  static showFinalResults() {
+    UIController.showFinalResults();
+  }
+
+  static restartGame() {
+    gameState.clearTimers();
+    eventManager.cleanup();
+    audioManager.cleanup();
+    
+    // Reset game state but keep players
+    const savedPlayers = [...gameState.players];
+    gameState.reset();
+    gameState.players = savedPlayers.map(p => ({ ...p, score: 0, roundsPlayed: 0 }));
+    
+    StorageManager.savePlayers();
+    UIController.showScreen('setup-screen');
+    UIController.updatePlayersDisplay();
+    UIController.updateStartButton();
+    
+    // Reinitialize
+    this.installEventListeners();
+    eventManager.setupKeyboardShortcuts();
+  }
+}
+
+// ====== INITIALIZATION ======
+document.addEventListener('DOMContentLoaded', () => {
+  GameController.init();
+});
+
+// ====== CLEANUP ON PAGE UNLOAD ======
+window.addEventListener('beforeunload', () => {
+  gameState.clearTimers();
+  eventManager.cleanup();
+  audioManager.cleanup();
+});
+
+// ====== GLOBAL FUNCTIONS FOR ONCLICK HANDLERS ======
+window.GameController = GameController;
+</script>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="modal hidden" aria-hidden="true" role="dialog" aria-label="Game Paused">
+      <div class="modal-content">
+        <h3 style="margin-top:0">Paused</h3>
+        <p>Press <strong>Resume</strong> or hit <strong>P</strong> to continue.</p>
+        <div class="row" style="justify-content:flex-end; gap:8px;">
+          <button class="btn" id="btn-resume">Resume</button>
+          <button class="btn danger" id="btn-end-from-pause">End Game</button>
+        </div>
+        <div style="text-align:center; font-size:0.85rem; color: var(--muted); margin-top:12px;">Developed by Saumyak Mukherjee, 2025</div>
+      </div>
+    </div>
+
+</body>
+</html>
